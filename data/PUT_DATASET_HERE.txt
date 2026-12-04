@@ -1,9 +1,2 @@
-Put the Kaggle dataset in this folder:
-
-1. Download "SMS Spam Collection Dataset" from Kaggle:
-   https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
-2. Unzip it. You will get a file called spam.csv
-3. Rename spam.csv to raw_spam_dataset.csv and place it here:
-   data/raw_spam_dataset.csv
-
-processed_dataset.csv is created automatically by `python src/preprocessing.py`.
+raw_spam_dataset.csv in this folder is the SMS Spam Collection (UCI, CC BY 4.0), already included.
+processed_dataset.csv is created automatically when the model is trained.

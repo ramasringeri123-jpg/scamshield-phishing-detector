@@ -1,82 +1,97 @@
-# 🛡️ ScamShield — Context-Aware Phishing & Spam Detector
+# ScamShield — check any message for scams
 
-A Streamlit website that scores any SMS/email/chat message with a **0–100% Scam Risk Score** and explains **why**, using a hybrid Explainable AI architecture:
+Paste an SMS, email or chat message and ScamShield gives it a **0–100 risk score**, highlights the exact words that gave it away, and explains every red flag.
 
 ```
-Final Risk = 0.6 × ML spam probability (%)  +  0.4 × Heuristic score
-             (TF-IDF + Naive Bayes)              (Regex Context Engine)
+Risk = 0.6 × language-model scam probability (%)  +  0.4 × red-flag points
+       (TF-IDF + Naive Bayes, NLP)                    (rule engine on the raw text)
 
-> 60 → High Risk    > 30 → Medium Risk    ≤ 30 → Low Risk
-
-Zero-day override: a raw IP link keeps the score at ≥ 40% (Medium) even if the ML model is fooled.
+0–30 Low risk   ·   30–60 Medium risk   ·   above 60 High risk
+Safety floor: a link to a bare IP address always scores at least 40.
 ```
 
-## Results (held-out test set, 1,032 messages — measured on the team PC)
-| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
-|---|---|---|---|---|---|
-| **Naive Bayes (production, tuned)** | 98.35% | 95.2% | 91.6% | 0.934 | **0.995** |
-| Linear SVM | **98.74%** | 92.8% | **97.7%** | **0.952** | 0.995 |
-| Random Forest | 97.29% | **100%** | 78.6% | 0.880 | 0.992 |
-| Hybrid system (what the site flags as Medium/High) | 98.35% | 95.2% | 91.6% | 0.934 | 0.995 |
-
-Naive Bayes was tuned with 5-fold cross-validation on the training set only: TF-IDF on words + word pairs,
-full vocabulary, alpha = 0.05 (untuned baseline: 97.2% accuracy, 79% spam recall).
-Re-running `retrain.bat` regenerates these numbers; they can shift slightly between library versions.
-
-## Website pages
-| Tab | What it shows |
+## What makes it different
+| Feature | What it does |
 |---|---|
-| 🔍 Analyze Message | Risk verdict, score breakdown bar, red flags, highlighted evidence, ML backend details, 3 one-click demo messages |
-| 📂 Batch Scan | Upload a CSV/TXT of messages, get a ranked risk table + downloadable results |
-| 📊 Model Performance | Naive Bayes vs Linear SVM vs Random Forest — metrics table, confusion matrices, ROC curves |
-| ⚖️ How We're Different | Comparison against standard spam apps |
-| 🧠 How It Works | Pipeline, scoring formula, heuristic rules, team roles |
+| **Hybrid scoring** | NLP language model (60%) + red-flag rule engine (40%) → 0–100 risk score, with safety floors for critical signals |
+| **Disguise Decoder** | Undoes the tricks scammers use to dodge filters (`fr33 pr1z3`, `F.R.E.E`, hidden zero-width characters, Cyrillic lookalike letters) before scoring, and flags the disguise itself |
+| **Threat X-Ray** | Manipulation radar (6 psychological levers), 4-step attack chain (Hook → Pressure → Ask → Payload), what the sender wants from you, offline dissection of every link (lookalike brands, fake-brand subdomains, bare IPs, shorteners, punycode, @ tricks), fake sender addresses |
+| **AI Thought Map** | Word-level explanation of the language model: each word's pull towards scam or safe, from the model's learned log-probabilities |
+| **What-if Lab** | Click any word to strike it out and watch the score recompute instantly |
+| **Scammer Simulator** | Attacks its own verdict with l33t spelling, dotted letters, fresh wording and a bare-IP link, and compares ScamShield with an ordinary ML spam filter |
+| **Safe copy + reporting** | Defanged copy of the message (`hxxp://evil[.]com`) and official reporting steps (Chakshu on sancharsaathi.gov.in, 1930, cybercrime.gov.in) |
 
-## Folder structure
+## The website
+| Page | What it does |
+|---|---|
+| **Scan** | Paste a message: UV-beam scan, risk score, evidence, red flags, Disguise Decoder, AI Thought Map + What-if Lab, Threat X-Ray, Scammer Simulator, safe copy |
+| **Batch** | Upload your own CSV/TXT of up to 5,000 messages; animated summary, filter, search, sort, X-Ray any row, download results |
+| **Lab** | Accuracy, disguise-attack benchmark, model comparison, confusion matrix, ROC curves, how the score works, what makes it different |
+
+## Disguise attack benchmark (131 known scams in the test set)
+| Scammer trick | Ordinary ML filter | ScamShield |
+|---|---|---|
+| No disguise | 90.8% | 90.8% |
+| l33t spelling | 40.5% | **89.3%** |
+| Dotted letters | 77.9% | **88.5%** |
+| Fresh wording (synonyms) | 86.3% | 86.3% |
+| Bare-IP link | 90.8% | **100%** |
+| Everything at once | 37.4% | **100%** |
+
+Synonym rewording affects both equally; that's the natural next step (future scope: a multilingual / transformer language model).
+
+## Run it (Windows)
+1. Download this repo (**Code → Download ZIP**) and unzip it, or `git clone` it.
+2. Double-click **`setup_and_run.bat`**. The first run installs everything and trains the model (about 5 minutes). After that it starts in seconds.
+3. The site opens at **http://localhost:8501**. Keep the black window open while you use it.
+
+From a VS Code terminal instead:
+```powershell
+.\venv\Scripts\python.exe app.py
+```
+`retrain.bat` retrains the model, refreshes the benchmark and runs all 84 automated tests.
+
+> Python 3.10–3.12 uses the pinned versions in `requirements.txt`. On Python 3.13+, `setup_and_run.bat` installs the latest compatible versions automatically.
+
+## Project structure
 ```
 phishing_detector/
-├── data/                  raw_spam_dataset.csv (you add) · processed_dataset.csv (generated)
-├── models/                tfidf_vectorizer.pkl · phishing_model.pkl (generated)
-├── reports/               metrics.json + charts (generated by evaluator.py)
+├── app.py                    Flask web server + JSON API
+├── web/                      Frontend: index.html, styles.css, app.js (no build step)
 ├── src/
-│   ├── preprocessing.py   Member 1 – NLP cleaning
-│   ├── feature_extraction.py  Member 3 – regex heuristic engine
-│   ├── scoring.py         Member 3 – hybrid 60/40 score, thresholds, zero-day override
-│   ├── train.py           Member 2 – TF-IDF + Naive Bayes training
-│   └── evaluator.py       Member 2 – NB vs SVM vs RF vs Hybrid benchmarking
-├── tests/test_detector.py 47 automated checks (run: python tests/test_detector.py)
-├── app.py                 Member 4 – Streamlit website
-├── setup_and_run.bat      one-click setup for Windows
-├── retrain.bat            retrain models + run all tests
-└── requirements.txt
+│   ├── preprocessing.py      NLP cleaning: lowercase, strip URLs/emails/symbols, stopwords, lemmatize
+│   ├── feature_extraction.py Red-flag rule engine: pressure tactics, money bait, bare-IP links, URL shorteners
+│   ├── scoring.py            Hybrid 60/40 score, verdicts, safety floors, evidence highlighting
+│   ├── xray.py               Threat X-Ray: manipulation radar, attack chain, link dissection, defanging
+│   ├── deobfuscate.py        Disguise Decoder: l33t, dotted letters, hidden characters, lookalike letters
+│   ├── explain.py            AI Thought Map + Scammer Simulator + robustness benchmark
+│   ├── train.py              TF-IDF (words + word pairs) + Multinomial Naive Bayes
+│   └── evaluator.py          Benchmarks NB vs SVM vs Random Forest vs the hybrid system
+├── tests/test_detector.py    84 automated checks
+├── data/raw_spam_dataset.csv SMS Spam Collection
+├── setup_and_run.bat         One-click setup and launch
+└── retrain.bat               Retrain + benchmark + tests
 ```
 
-## Quick start (Windows)
-1. Clone or download this repo (Code → Download ZIP) and unzip it.
-2. Double-click **`setup_and_run.bat`**. It creates a virtual env, installs libraries, trains the model and opens the website.
-   The dataset is already included in `data/raw_spam_dataset.csv`.
+## API
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/analyze` `{"text": "..."}` | Score one message, with Threat X-Ray, AI Thought Map and Scammer Simulator |
+| `POST /api/score` `{"text": "..."}` | Quick re-score (What-if Lab) |
+| `GET /api/metrics` | Lab benchmark |
+| `GET /api/config` | Weights, thresholds, rules |
+| `POST /api/batch` (multipart `file`) | Score a CSV/TXT file |
+| `GET /api/health` | Is the model trained? |
 
-Or manually in the VS Code terminal (`Ctrl + ~`):
-```bash
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python src/preprocessing.py
-python src/train.py
-python src/evaluator.py
-streamlit run app.py
-```
-The site opens at **http://localhost:8501**.
+## Results (held-out test set, 1,032 messages)
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| **Naive Bayes (production)** | 98.35% | 95.2% | 91.6% | 0.934 | 0.995 |
+| Linear SVM | 98.74% | 92.8% | 97.7% | 0.952 | 0.995 |
+| Random Forest | 97.29% | 100% | 78.6% | 0.880 | 0.992 |
+| Hybrid system (what the site flags) | 98.35% | 95.2% | 91.6% | 0.934 | 0.995 |
 
-> **Python version:** the pinned versions in `requirements.txt` install on **Python 3.10 – 3.12**. On Python 3.13+ run
-> `pip install pandas numpy scikit-learn nltk streamlit joblib matplotlib seaborn` instead (the `.bat` file does this automatically).
-
-## Live demo script
-1. **✅ Safe academic message** → Low Risk, no red flags.
-2. **🚨 Urgent bank + bit.ly** → High Risk: urgency + URL shortener + spam-like language.
-3. **🕵️ Zero-day raw IP invoice** → normal-looking wording, but the raw IP link is still flagged. This shows the heuristics working where the ML model alone would miss it.
+Naive Bayes settings were chosen by 5-fold cross-validation on the training set only. Numbers can shift slightly between library versions; the Lab page shows the latest run.
 
 ## Dataset & credit
-SMS Spam Collection (5,574 messages) by Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning
-Repository, licensed CC BY 4.0: https://archive.ics.uci.edu/dataset/228/sms+spam+collection
-(the same data is published on Kaggle as `spam.csv`). Stored here in Kaggle's `v1`/`v2` column format.
+SMS Spam Collection (5,574 messages) by Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning Repository, CC BY 4.0: https://archive.ics.uci.edu/dataset/228/sms+spam+collection

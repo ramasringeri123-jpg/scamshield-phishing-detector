@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ScamShield · See through scam messages</title>
+  <meta name="description" content="Paste a message: ScamShield scores the scam risk, lights up the evidence and X-rays how the scam works.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 6.5v8.3C4 22.4 9.1 28.2 16 30c6.9-1.8 12-7.6 12-15.2V6.5L16 2Z' fill='%238F6BFF'/%3E%3Cpath d='M9.5 17.5h13' stroke='%23F6FF4F' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/styles.css?v=22">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient__grid"></div>
+    <div class="ambient__blob ambient__blob--a"></div>
+    <div class="ambient__blob ambient__blob--b"></div>
+    <div class="ambient__blob ambient__blob--c"></div>
+    <div class="ambient__torch"></div>
+  </div>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#scan" aria-label="ScamShield home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 2 4 6.5v8.3C4 22.4 9.1 28.2 16 30c6.9-1.8 12-7.6 12-15.2V6.5L16 2Z" fill="currentColor"/>
+          <path d="M9.5 17.5h13" stroke="#F6FF4F" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <span class="brand__name">ScamShield</span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <span class="nav__pill" aria-hidden="true"></span>
+        <a class="nav__link" href="#scan" data-page="scan">Scan</a>
+        <a class="nav__link" href="#batch" data-page="batch">Batch</a>
+        <a class="nav__link" href="#lab" data-page="lab">Lab</a>
+      </nav>
+      <p class="status" id="status" role="status"><span class="status__dot"></span><span class="status__text">Connecting…</span></p>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- =========================================================== SCAN -->
+    <section class="page" id="page-scan" data-page="scan" aria-labelledby="scan-title">
+      <div class="hero">
+        <h1 class="hero__title" id="scan-title">
+          <span class="line"><span>See through</span></span>
+          <span class="line"><span>every scam message.</span></span>
+        </h1>
+        <p class="hero__lede">Paste a message. ScamShield scores the risk, lights up the evidence and X-rays exactly how the scam is built.</p>
+      </div>
+
+      <div class="composer" id="composer">
+        <div class="composer__beam" aria-hidden="true"></div>
+        <label class="sr-only" for="message">Message to check</label>
+        <textarea id="message" class="composer__text" rows="7" maxlength="5000" spellcheck="false"
+          placeholder="Paste the SMS, email or WhatsApp message you want to check…"></textarea>
+        <div class="composer__bar">
+          <div class="composer__left">
+            <button class="ghost" id="paste" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              Paste
+            </button>
+            <button class="ghost" id="clear" type="button">Clear</button>
+            <span class="composer__count" id="count">0 / 5000</span>
+          </div>
+          <button class="scan-btn" id="check" type="button">
+            <span class="scan-btn__label">Scan message</span>
+            <kbd class="kbd">Ctrl ↵</kbd>
+          </button>
+        </div>
+      </div>
+      <div class="demos" id="demos" hidden>
+        <p class="demos__title">Try a demo</p>
+        <div class="demos__list" id="demo-list"></div>
+      </div>
+      <p class="notice" id="scan-error" role="alert" hidden></p>
+
+      <!-- results -->
+      <div class="report" id="report" hidden aria-live="polite">
+
+        <section class="card verdict reveal" id="verdict">
+          <div class="verdict__main">
+            <p class="verdict__level" id="v-level"></p>
+            <p class="verdict__advice" id="v-advice"></p>
+            <div class="ruler" id="ruler" role="img">
+              <div class="ruler__track">
+                <span class="ruler__zone ruler__zone--low"></span>
+                <span class="ruler__zone ruler__zone--med"></span>
+                <span class="ruler__zone ruler__zone--high"></span>
+                <span class="ruler__ticks"></span>
+              </div>
+              <div class="ruler__needle" id="needle"><span></span></div>
+              <div class="ruler__labels" aria-hidden="true"><span>0</span><span>30</span><span>60</span><span>100</span></div>
+            </div>
+          </div>
+          <div class="verdict__score">
+            <p class="verdict__num"><span id="v-score">0</span><small>%</small></p>
+            <p class="verdict__cap">scam risk</p>
+          </div>
+          <div class="verdict__build" id="build"></div>
+        </section>
+
+        <section class="card decoder reveal" id="decoder" hidden>
+          <div class="decoder__head">
+            <h2 class="card__title">Disguise Decoder caught hidden words</h2>
+            <p class="card__sub">This message disguises words so ordinary spam filters can't read them. ScamShield decoded them before scoring. Normal messages don't do this.</p>
+          </div>
+          <ul class="decoder__list" id="decoder-list"></ul>
+        </section>
+
+        <div class="grid-2">
+          <section class="card reveal">
+            <h2 class="card__title">Evidence under UV</h2>
+            <p class="card__sub">Suspicious words glow in the colour of the trick they belong to.</p>
+            <p class="slip" id="slip"></p>
+            <ul class="legend" id="legend"></ul>
+          </section>
+          <section class="card reveal">
+            <h2 class="card__title">Red flags</h2>
+            <p class="card__sub">Every rule this message triggered, and why it matters.</p>
+            <ul class="flags" id="flags"></ul>
+          </section>
+        </div>
+
+        <section class="card thought reveal" id="thought">
+          <div class="thought__main">
+            <h2 class="card__title">AI Thought Map</h2>
+            <p class="card__sub">How each word pulled the language model. Pink words pushed it towards scam, green words towards safe. <b>Click any word to strike it out</b> and watch the score change.</p>
+            <p class="tm" id="tm-text"></p>
+            <div class="tm-scale" aria-hidden="true"><span>Safe</span><i></i><span>Scam</span></div>
+          </div>
+          <aside class="thought__side">
+            <div class="whatif" id="whatif">
+              <p class="whatif__label">What-if score</p>
+              <p class="whatif__num"><span id="wi-score">0</span><small>%</small></p>
+              <p class="whatif__delta" id="wi-delta">Strike out words to test</p>
+              <button class="ghost ghost--solid" id="wi-reset" type="button" hidden>Restore all words</button>
+            </div>
+            <h3 class="card__h4">Strongest scam words</h3>
+            <ul class="bars" id="tm-scam"></ul>
+            <h3 class="card__h4">Strongest safe words</h3>
+            <ul class="bars bars--safe" id="tm-safe"></ul>
+          </aside>
+        </section>
+
+        <section class="xray reveal" id="xray">
+          <header class="xray__head">
+            <div>
+              <h2 class="xray__title">Threat X-Ray</h2>
+              <p class="xray__sub">How this message is built to manipulate you, taken apart piece by piece.</p>
+            </div>
+            <p class="badge" id="chain-badge" hidden></p>
+          </header>
+
+          <div class="xray__grid">
+            <section class="card reveal">
+              <h3 class="card__title">Manipulation radar</h3>
+              <p class="card__sub">Which psychological levers the message pulls, and how hard.</p>
+              <div class="radar" id="radar"></div>
+            </section>
+            <section class="card reveal">
+              <h3 class="card__title">Attack chain</h3>
+              <p class="card__sub">The four steps of a scam playbook. Lit steps were found in this message.</p>
+              <ol class="chain" id="chain"></ol>
+              <h4 class="card__h4">What they want you to do</h4>
+              <ul class="asks" id="asks"></ul>
+            </section>
+          </div>
+
+          <section class="card reveal" id="links-card">
+            <h3 class="card__title">Link and contact dissection</h3>
+            <p class="card__sub">Every link is taken apart and checked offline. Nothing is ever opened.</p>
+            <div class="links" id="links"></div>
+            <div class="contacts" id="contacts"></div>
+          </section>
+
+          <section class="card safe reveal" id="safe">
+            <div class="safe__copy">
+              <h3 class="card__title">Safe copy to report it</h3>
+              <p class="card__sub">Links are defanged so nobody can tap them by accident. Share this version when you report the message.</p>
+              <pre class="safe__text" id="defanged"></pre>
+              <button class="ghost ghost--solid" id="copy-safe" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                <span id="copy-label">Copy safe text</span>
+              </button>
+            </div>
+            <ol class="steps" id="steps"></ol>
+          </section>
+        </section>
+
+        <section class="sim reveal" id="sim">
+          <header class="sim__head">
+            <div>
+              <h2 class="sim__title">Scammer Simulator</h2>
+              <p class="sim__sub">ScamShield attacks its own verdict the way real scammers dodge filters, then compares itself with an ordinary ML spam filter.</p>
+            </div>
+            <div class="sim__score" id="sim-score"></div>
+          </header>
+          <div class="sim__rows" id="sim-rows"></div>
+        </section>
+
+        <details class="raw reveal">
+          <summary>What the language model saw</summary>
+          <dl class="raw__list" id="raw"></dl>
+        </details>
+      </div>
+    </section>
+
+    <!-- =========================================================== BATCH -->
+    <section class="page" id="page-batch" data-page="batch" aria-labelledby="batch-title" hidden>
+      <div class="hero hero--small">
+        <h1 class="hero__title" id="batch-title">
+          <span class="line"><span>Scan a whole file</span></span>
+          <span class="line"><span>in one go.</span></span>
+        </h1>
+        <p class="hero__lede">Export your messages as a CSV with a <code>text</code> or <code>message</code> column, or a .txt file with one message per line. Up to 5,000 at a time.</p>
+      </div>
+
+      <label class="drop" id="drop" for="file">
+        <input class="sr-only" type="file" id="file" accept=".csv,.txt">
+        <svg class="drop__icon" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M12 6h17l9 9v27H12z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M29 6v9h9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M24 37V23m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="drop__title" id="drop-title">Drop your file here or <u>browse</u></span>
+        <span class="drop__hint">.csv or .txt</span>
+      </label>
+      <p class="notice" id="batch-error" role="alert" hidden></p>
+
+      <div class="results" id="results" hidden>
+        <section class="card summary reveal">
+          <div class="donut" id="donut"></div>
+          <div class="summary__text">
+            <p class="summary__file" id="results-file"></p>
+            <div class="filters" role="group" aria-label="Filter by risk">
+              <button class="filter is-on" data-filter="all" type="button">All <b id="n-all">0</b></button>
+              <button class="filter filter--high" data-filter="high" type="button">High <b id="n-high">0</b></button>
+              <button class="filter filter--medium" data-filter="medium" type="button">Medium <b id="n-medium">0</b></button>
+              <button class="filter filter--low" data-filter="low" type="button">Low <b id="n-low">0</b></button>
+            </div>
+            <div class="summary__tools">
+              <label class="sr-only" for="search">Search messages</label>
+              <input class="search" id="search" type="search" placeholder="Search messages">
+              <button class="ghost ghost--solid" id="download" type="button">Download results</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="table-wrap reveal">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Message</th>
+                <th scope="col" class="col-score"><button class="sort" id="sort" type="button">Risk <span id="sort-dir">↓</span></button></th>
+                <th scope="col" class="col-flags">Red flags</th>
+                <th scope="col" class="col-open"><span class="sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p class="empty-row" id="no-match" hidden>No messages match this filter.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================== LAB -->
+    <section class="page" id="page-lab" data-page="lab" aria-labelledby="lab-title" hidden>
+      <div class="hero hero--small">
+        <h1 class="hero__title" id="lab-title">
+          <span class="line"><span>Inside the</span></span>
+          <span class="line"><span>detection lab.</span></span>
+        </h1>
+        <p class="hero__lede" id="lab-lede">How accurate ScamShield is, and how it holds up when scammers try to fool it.</p>
+      </div>
+      <p class="notice" id="lab-error" role="alert" hidden></p>
+      <div class="lab" id="lab-body" hidden>
+        <div class="stats reveal" id="stats"></div>
+
+        <section class="card reveal">
+          <h2 class="card__title">Disguise attack benchmark</h2>
+          <p class="card__sub">Every known scam in the test set was disguised the way real scammers dodge filters. Bars show how many each system still caught.</p>
+          <div class="robust" id="robust"></div>
+          <ul class="robust__key"><li><i class="k-ml"></i>Ordinary ML spam filter</li><li><i class="k-shield"></i>ScamShield</li></ul>
+        </section>
+
+        <section class="card reveal">
+          <h2 class="card__title">Compared with other models</h2>
+          <p class="card__sub">Same training data and test set for all. The best score in each column is marked.</p>
+          <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+        </section>
+
+        <div class="grid-2">
+          <section class="card reveal">
+            <div class="card__row">
+              <h2 class="card__title">Where it gets things wrong</h2>
+              <label class="sr-only" for="cm-model">Model</label>
+              <select id="cm-model" class="select"></select>
+            </div>
+            <div class="cm" id="cm"></div>
+          </section>
+          <section class="card reveal">
+            <h2 class="card__title">ROC curve</h2>
+            <p class="card__sub">Scams caught as more false alarms are allowed, zoomed to the first 20%. Higher and further left is better.</p>
+            <div class="roc" id="roc"></div>
+            <ul class="roc__legend" id="roc-legend"></ul>
+          </section>
+        </div>
+
+        <section class="card reveal">
+          <h2 class="card__title">How the risk score works</h2>
+          <div class="formula" id="formula"></div>
+          <div class="grid-2 grid-2--flat">
+            <div>
+              <h3 class="card__h4">Red-flag rules</h3>
+              <ul class="rules" id="rules"></ul>
+            </div>
+            <div>
+              <h3 class="card__h4">Verdicts and safety floors</h3>
+              <ul class="bands" id="bands"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="card reveal">
+          <h2 class="card__title">What makes it different</h2>
+          <div class="versus-wrap">
+            <table class="versus">
+              <thead><tr><th scope="col"></th><th scope="col">Typical spam filter</th><th scope="col">ScamShield</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Detection</th><td>One ML model or a keyword blacklist.</td><td>NLP model (60%) plus a red-flag rule engine (40%), with safety floors for critical signals.</td></tr>
+                <tr><th scope="row">Links</th><td>Removed during cleaning and never checked.</td><td>Every link dissected offline: bare IPs, shorteners, lookalike brands, fake-brand subdomains, punycode.</td></tr>
+                <tr><th scope="row">Intent</th><td>Every word treated as an isolated token.</td><td>Manipulation radar and a 4-step attack chain show how the scam works on you.</td></tr>
+                <tr><th scope="row">Disguises</th><td>Fooled by fr33, F.R.E.E and lookalike letters.</td><td>Disguise Decoder restores hidden words before scoring, and flags the disguise itself.</td></tr>
+                <tr><th scope="row">Explanation</th><td>"Spam" or "not spam", nothing more.</td><td>0–100 risk score, word-level AI Thought Map, What-if testing and highlighted evidence.</td></tr>
+                <tr><th scope="row">New scams</th><td>Misses wording it hasn't seen.</td><td>Scammer Simulator proves the verdict holds under attack; link and intent checks don't depend on wording.</td></tr>
+                <tr><th scope="row">After detection</th><td>Nothing.</td><td>A defanged safe copy and official reporting steps (Chakshu, 1930).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>A risk score is guidance, not a guarantee. When in doubt, contact the sender through their official website or number.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/web/app.js?v=22"></script>
+</body>
+</html>

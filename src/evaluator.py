@@ -97,8 +97,32 @@ def main():
     print("    Hybrid:", results["Hybrid System (NB + Heuristics)"])
 
     # ---------- metrics.json ----------
+    hybrid_name = "Hybrid System (NB + Heuristics)"
+    cms[hybrid_name] = confusion_matrix(y_test, hybrid_pred)
+    fpr_h, tpr_h, _ = roc_curve(y_test, hybrid_scores)
+    rocs[hybrid_name] = (fpr_h, tpr_h, results[hybrid_name]["ROC-AUC"])
+
+    # ---------- robustness: known scams disguised the way real scammers dodge filters ----------
+    from src.explain import robustness_benchmark
+    from src.scoring import risk_level
+
+    def _level(t):
+        r = score_message(t, nb, vec)
+        return r["final_risk_score"], risk_level(r["final_risk_score"])[0].split()[0].lower()
+
+    spam_test = [t for t, y in zip(raw_test, y_test) if y == 1]
+    robustness = robustness_benchmark(spam_test, nb, vec, _level)
+    print("    Robustness:", [(r["name"], r["ml"], r["shield"]) for r in robustness])
+
+    def _thin(fpr, tpr, n=80):
+        """Keep the ROC curve small for the website: at most ~n points."""
+        idx = np.unique(np.linspace(0, len(fpr) - 1, min(n, len(fpr))).astype(int))
+        return {"fpr": [round(float(fpr[i]), 4) for i in idx], "tpr": [round(float(tpr[i]), 4) for i in idx]}
+
     payload = {
         "models": results,
+        "robustness": robustness,
+        "roc": {name: {**_thin(f, t), "auc": a} for name, (f, t, a) in rocs.items()},
         "test_size": int(len(y_test)),
         "train_size": int(len(y_train)),
         "production_model": "Naive Bayes",
@@ -129,11 +153,11 @@ def main():
     plt.close(fig)
 
     # ---------- confusion matrices ----------
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4.2))
+    fig, axes = plt.subplots(1, len(cms), figsize=(4.7 * len(cms), 4.2))
     for ax, (name, cm) in zip(axes, cms.items()):
         sns.heatmap(cm, annot=True, fmt="d", cmap="Blues", cbar=False, ax=ax,
                     xticklabels=["Ham", "Spam"], yticklabels=["Ham", "Spam"])
-        ax.set_title(name)
+        ax.set_title(name.replace(" (NB + Heuristics)", ""))
         ax.set_xlabel("Predicted")
         ax.set_ylabel("Actual")
     fig.suptitle("Confusion Matrices")

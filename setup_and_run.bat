@@ -1,16 +1,16 @@
 @echo off
-REM One-click setup for Windows: creates venv, installs libraries,
-REM preprocesses data, trains + evaluates models, then opens the website.
+REM ScamShield - one-click setup and launch for Windows.
+REM First run: creates a virtual environment, installs libraries and trains the model.
+REM Later runs: starts the website in a few seconds.
 cd /d "%~dp0"
+title ScamShield
 
 if not exist "data\raw_spam_dataset.csv" (
     echo [ERROR] data\raw_spam_dataset.csv not found.
-    echo Download spam.csv from Kaggle, rename it to raw_spam_dataset.csv and put it in the data folder.
     pause
     exit /b 1
 )
 
-REM Pick a Python launcher: prefer "py" (Windows launcher), fall back to "python"
 set PY=python
 where py >nul 2>nul && set PY=py
 
@@ -20,26 +20,27 @@ if not exist "venv\Scripts\python.exe" (
 )
 call venv\Scripts\activate
 
-if not exist "venv\.installed" (
-    echo Installing libraries...
+python -c "import flask, sklearn, nltk, pandas, joblib, matplotlib, seaborn" 2>nul || (
+    echo Installing libraries, this takes a few minutes the first time...
     python -m pip install --upgrade pip
     pip install -r requirements.txt || (
-        echo.
-        echo [WARN] Pinned versions failed - your Python is probably 3.13 or newer.
-        echo        Installing latest compatible versions instead...
-        pip install pandas numpy scikit-learn nltk streamlit joblib matplotlib seaborn || (pause & exit /b 1)
+        echo Pinned versions need Python 3.10-3.12. Installing the latest compatible versions instead...
+        pip install pandas numpy scikit-learn nltk flask joblib matplotlib seaborn || (pause & exit /b 1)
     )
-    echo ok> venv\.installed
 )
 
 if not exist "models\phishing_model.pkl" (
+    echo Training the model...
     python src\preprocessing.py || (pause & exit /b 1)
     python src\train.py || (pause & exit /b 1)
+)
+findstr /c:"\"robustness\"" reports\metrics.json >nul 2>nul || (
+    echo Benchmarking models and disguise attacks for the Lab page...
     python src\evaluator.py
 )
 
-echo.
-echo ===== Starting website at http://localhost:8501 =====
-start "" cmd /c "timeout /t 6 >nul & start http://localhost:8501"
-streamlit run app.py --server.headless true --browser.gatherUsageStats false
+REM stop an older ScamShield that may still be running on port 8501
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8501" ^| findstr "LISTENING"') do taskkill /PID %%p /F >nul 2>nul
+
+python app.py
 pause
